@@ -1160,6 +1160,7 @@
     const row = document.createElement('div'); row.className = 'row';
     const label = document.createElement('label'); label.textContent = item.label; row.appendChild(label);
     let input;
+
     if(item.type === 'color'){
       const wrap = document.createElement('div'); wrap.className = 'color-wrap';
       input = document.createElement('input'); input.type = 'color';
@@ -1181,6 +1182,7 @@
       });
       wrap.append(input, hex); row.appendChild(wrap);
       controls[item.key] = {input, hex, row, item};
+
     } else if(item.type === 'range'){
       const wrap = document.createElement('div'); wrap.className = 'range-wrap';
       input = document.createElement('input'); input.type = 'range';
@@ -1210,6 +1212,40 @@
       });
       row.appendChild(wrap);
       controls[item.key] = {input, out, num, row, item};
+
+    } else if(item.type === 'city'){
+      const wrap = document.createElement('div'); wrap.className = 'city-picker';
+      const search = document.createElement('input');
+      search.type = 'text'; search.className = 'text-in'; search.placeholder = 'Поиск города…';
+      input = document.createElement('select');
+      
+      const fill = (q = '') => {
+        const s = q.trim().toLowerCase();
+        input.innerHTML = '';
+        CITIES.forEach((c, i) => {
+          if(s && !c[1].toLowerCase().includes(s)) return;
+          const o = document.createElement('option'); o.value = i; o.textContent = c[1];
+          input.appendChild(o);
+        });
+        // Восстанавливаем выбор
+        let idx = CITIES.findIndex(c => c[0] === settings.cityTz && c[1] === settings.cityName);
+        if(idx < 0) idx = CITIES.findIndex(c => c[0] === settings.cityTz);
+        if(idx >= 0 && [...input.options].some(o => +o.value === idx)) input.value = String(idx);
+      };
+      
+      fill();
+      search.addEventListener('input', () => fill(search.value));
+      input.addEventListener('change', () => {
+        const c = CITIES[+input.value]; 
+        if(!c) return;
+        settings.cityTz = c[0]; 
+        settings.cityName = c[1]; 
+        apply();
+      });
+      wrap.append(search, input); 
+      row.appendChild(wrap);
+      controls[item.key] = {input, row, item, fill, search};
+
     } else if(item.type === 'toggle'){
       input = document.createElement('input'); input.type = 'checkbox'; input.className = 'switch';
       input.addEventListener('change', () => {
@@ -1219,6 +1255,7 @@
       });
       row.appendChild(input);
       controls[item.key] = {input, row, item};
+
     } else if(item.type === 'select'){
       input = document.createElement('select');
       item.options.forEach(([v,t]) => {
@@ -1229,31 +1266,7 @@
       input.addEventListener('change', () => { settings[item.key] = item.num ? +input.value : input.value; apply(); });
       row.appendChild(input);
       controls[item.key] = {input, row, item};
-    } else if(item.type === 'city'){
-      const wrap = document.createElement('div'); wrap.className = 'city-picker';
-      const search = document.createElement('input');
-      search.type = 'text'; search.className = 'text-in'; search.placeholder = 'Поиск города…';
-      input = document.createElement('select');
-      const fill = (q = '') => {
-        const s = q.trim().toLowerCase();
-        input.innerHTML = '';
-        CITIES.forEach((c, i) => {
-          if(s && !c[1].toLowerCase().includes(s)) return;
-          const o = document.createElement('option'); o.value = i; o.textContent = c[1];
-          input.appendChild(o);
-        });
-        let idx = CITIES.findIndex(c => c[0] === settings.cityTz && c[1] === settings.cityName);
-        if(idx < 0) idx = CITIES.findIndex(c => c[0] === settings.cityTz);
-        if(idx >= 0 && [...input.options].some(o => +o.value === idx)) input.value = String(idx);
-      };
-      fill();
-      search.addEventListener('input', () => fill(search.value));
-      input.addEventListener('change', () => {
-        const c = CITIES[+input.value]; if(!c) return;
-        settings.cityTz = c[0]; settings.cityName = c[1]; apply();
-      });
-      wrap.append(search, input); row.appendChild(wrap);
-      controls[item.key] = {input, row, item, fill, search};
+
     } else if(item.type === 'text'){
       input = document.createElement('input'); input.type = 'text'; input.className = 'text-in'; input.placeholder = item.ph || '';
       let tTimer;
@@ -1261,6 +1274,7 @@
       input.addEventListener('change', () => { clearTimeout(tTimer); settings[item.key] = input.value.trim(); apply(); });
       row.appendChild(input);
       controls[item.key] = {input, row, item};
+
     } else if(item.type === 'file'){
       input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.hidden = true;
       const btn = pbtn('Выбрать файл…','wide'); btn.style.margin = '0';
@@ -1269,6 +1283,7 @@
       row.append(btn, input);
       controls[item.key] = {input, row, item};
     }
+    
     return row;
   }
 
@@ -1402,7 +1417,10 @@
         if(c.num) c.num.value = v;
         if(c.out) c.out.textContent = v + (c.item.unit || '');
       }
-      else if(c.item.type === 'city'){ if(c.search) c.search.value = ''; if(c.fill) c.fill(); }
+      else if(c.item.type === 'city'){ 
+        if(c.search) c.search.value = ''; 
+        if(c.fill) c.fill(); 
+      }
       else c.input.value = v;
     }
     updateVisibility();
