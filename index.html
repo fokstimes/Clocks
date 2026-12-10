@@ -82,7 +82,8 @@
   .clock{position:absolute;top:12px;left:12px;right:12px;bottom:calc(88px + var(--safe-b));
     display:flex;align-items:center;justify-content:center;overflow:hidden;
     opacity:0;visibility:hidden;transform:scale(.96);
-    transition:opacity .5s ease,transform .5s ease,visibility .5s}
+    transition:opacity .5s ease,transform .5s ease,visibility .5s;
+    padding-top: 8vh;}
   .clock.active{opacity:1;visibility:visible;transform:none}
   body.no-autofit .clock{overflow:visible}
   .city-line{font-size:clamp(12px,1.6vw,16px);letter-spacing:.05em;opacity:.7;margin-top:12px;
