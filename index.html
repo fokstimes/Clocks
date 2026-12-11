@@ -292,6 +292,8 @@
   @media (prefers-reduced-motion:reduce){
     .shine,.glass-card,.colon,.bg-grad{animation:none!important}
     html{transition:none}
+    .city-picker{display:flex;flex-direction:column;gap:6px;width:100%}
+    .city-picker select{width:100%;max-width:none}
   }
 </style>
 </head>
@@ -916,7 +918,7 @@
       {key:'perfMode',type:'toggle',label:'Экономный режим (слабые устройства)'},
       {key:'secSweep',type:'toggle',label:'Плавная секундная стрелка'},
       {key:'cityOn',type:'toggle',label:'Второй город под часами'},
-      {key:'cityTz',type:'select',label:'Город второго пояса',show:s=>s.cityOn,options:CITIES}
+      {key:'cityTz',type:'select',label:'Город второго пояса',show:s=>s.cityOn}
     ]},
     {id:'themes', name:'Темы', items:[]}
   ];
@@ -1011,6 +1013,31 @@
       input.addEventListener('change', () => { settings[item.key] = item.num ? +input.value : input.value; apply(); });
       row.appendChild(input);
       controls[item.key] = {input, row, item};
+    } else if(item.type === 'city'){
+      const wrap = document.createElement('div'); wrap.className = 'city-picker';
+      const search = document.createElement('input');
+      search.type = 'text'; search.className = 'text-in'; search.placeholder = 'Поиск города…';
+      input = document.createElement('select');
+      const fill = (q = '') => {
+        const s = q.trim().toLowerCase();
+        input.innerHTML = '';
+        CITIES.forEach((c, i) => {
+          if(s && !c[1].toLowerCase().includes(s)) return;
+          const o = document.createElement('option'); o.value = i; o.textContent = c[1];
+          input.appendChild(o);
+        });
+        let idx = CITIES.findIndex(c => c[0] === settings.cityTz && c[1] === settings.cityName);
+        if(idx < 0) idx = CITIES.findIndex(c => c[0] === settings.cityTz);
+        if(idx >= 0 && [...input.options].some(o => +o.value === idx)) input.value = String(idx);
+      };
+      fill();
+      search.addEventListener('input', () => fill(search.value));
+      input.addEventListener('change', () => {
+        const c = CITIES[+input.value]; if(!c) return;
+        settings.cityTz = c[0]; settings.cityName = c[1]; apply();
+      });
+      wrap.append(search, input); row.appendChild(wrap);
+      controls[item.key] = {input, row, item, fill, search};
     } else if(item.type === 'text'){
       input = document.createElement('input'); input.type = 'text'; input.className = 'text-in'; input.placeholder = item.ph || '';
       let tTimer;
@@ -1159,6 +1186,7 @@
         if(c.num) c.num.value = v;
         if(c.out) c.out.textContent = v + (c.item.unit || '');
       }
+      else if(c.item.type === 'city'){ if(c.search) c.search.value = ''; if(c.fill) c.fill(); }
       else c.input.value = v;
     }
     updateVisibility();
