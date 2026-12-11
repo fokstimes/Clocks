@@ -1361,7 +1361,7 @@
     $('#bigH').textContent = hh; $('#bigM').textContent = mm;
     const bs = $('#bigSec'); bs.textContent = ss; bs.style.display = s.showSeconds ? '' : 'none';
     const ba = $('#bigAp'); ba.textContent = ap; ba.style.display = s.hour12 ? '' : 'none';
-    const cityLabel = (CITIES.find(c => c[0] === s.cityTz) || [null,'Свой пояс'])[1];
+    const cityLabel = s.cityName || (CITIES.find(c => c[0] === s.cityTz) || [null,'Свой пояс'])[1];
     const ct = s.cityOn ? cityTime(s.cityTz) : null;
     const txt = ct ? `${cityLabel} · ${ct}` : '';
     ['#cityGlass','#cityBig','#cityNight'].forEach(sel => {
